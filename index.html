@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-lang-key="title">Fast Math Challenges</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Tailwind CSS Configuration
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #a7bfe8 0%, #6190e8 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px;
+        }
+        
+        .game-area {
+            width: 100%;
+            max-width: 500px;
+            background-color: rgba(255, 255, 255, 0.95); 
+            padding: 24px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            margin-bottom: 20px;
+            position: relative;
+        }
+        
+        .start-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.98);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            border-radius: 16px;
+            transition: opacity 0.3s ease;
+            padding: 24px;
+        }
+        .message-box {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .message-content {
+             background: #ffffff;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            width: 80%;
+            max-width: 350px;
+            text-align: center;
+        }
+        .profile-icon {
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .profile-icon:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 10px rgba(71, 85, 105, 0.5); 
+        }
+        .modal {
+            transition: opacity 0.3s ease-in-out;
+        }
+        
+        /* 🚀 Preloader Styles */
+        #preloader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 5000; /* Highest Z-index */
+            opacity: 1;
+            transition: opacity 0.5s ease;
+        }
+        
+        .spinner {
+            border: 6px solid #f3f3f3; 
+            border-top: 6px solid #3498db; 
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        #preloader.hidden {
+            opacity: 0;
+            pointer-events: none; /* Allows clicks on content below */
+        }
+    </style>
+</head>
+<body>
+    
+    <div id="preloader" class="flex flex-col items-center justify-center">
+        <div class="spinner mb-4"></div>
+        <h2 class="text-xl font-bold text-blue-600">Loading Fast Match Challenges...</h2>
+    </div>
+
+    <div id="profile-modal" class="modal fixed inset-0 bg-gray-900 bg-opacity-70 flex items-center justify-center z-[2000] hidden">
+        <div class="bg-white p-6 rounded-xl shadow-2xl w-11/12 max-w-sm transform transition-all duration-300 scale-95" id="modal-content">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 class="text-2xl font-bold text-blue-700" data-lang-key="profile_menu_title">User Profile & Info</h3>
+                <button onclick="closeProfileMenu()" class="text-gray-500 hover:text-red-500 transition duration-150">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            
+            <h4 class="text-lg font-bold text-gray-700 mb-2 border-b pb-1" data-lang-key="your_profile_heading">▶ Your Profile (Change Game Name)</h4>
+
+            <div class="mb-4 bg-gray-100 p-3 rounded-lg border border-gray-200">
+                <p class="text-xs font-medium text-gray-600 mb-1" data-lang-key="user_name_label">Your Game Name (Your Profile):</p>
+                <input type="text" id="name-input" data-lang-key="name_input_placeholder" data-lang-attr="placeholder" placeholder="Your game name"
+                    class="w-full p-2 text-sm border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            
+            <button id="save-profile-button" onclick="saveProfile()" data-lang-key="auth_loading"
+                class="w-full bg-blue-500 text-white font-semibold py-3 rounded-md text-base transition duration-150 opacity-50" disabled>
+                Connecting...
+            </button>
+
+
+            <h4 class="text-lg font-bold text-gray-700 mb-2 mt-6 border-b pb-1" data-lang-key="owner_profile_heading">▶ Creator Info (View Only)</h4>
+
+            <div class="mb-4 bg-yellow-50 p-3 rounded-lg border border-yellow-300">
+                <p class="text-sm font-medium text-gray-700 mb-1" data-lang-key="owner_name_label">Creator Name:</p>
+                <p id="modal-owner-name-display" class="text-lg font-bold text-gray-800 break-all">Loading...</p>
+                
+                <p class="text-sm font-medium text-gray-700 mt-3 mb-1" data-lang-key="contact_number_label">Contact Number:</p>
+                <p id="modal-help-number-display" class="text-lg font-bold text-gray-800 break-all">Loading...</p>
+            </div>
+
+
+            <div class="p-4 bg-yellow-50 border-2 border-yellow-200 rounded-lg mt-4">
+                <p class="text-lg font-semibold text-yellow-600 mb-1" data-lang-key="global_high_score_modal">🏆 Global High Score (World Record):</p>
+                <p id="modal-high-score" class="text-4xl font-extrabold text-yellow-700">0</p>
+                
+                <p class="text-sm font-medium text-gray-600 mt-2" data-lang-key="achieved_by_name">Achieved by (Name):</p>
+                <p id="modal-high-scorer-name" class="text-lg font-bold text-gray-800 break-all">N/A</p>
+
+                <p class="text-xs font-medium text-gray-500 mt-1" data-lang-key="achieved_by_full_id">Achieved by (Full ID):</p>
+                <code id="modal-high-score-user" class="text-xs font-mono text-gray-700 break-all">N/A</code>
+            </div>
+            
+            <div class="mt-4 bg-gray-50 p-3 rounded-lg border">
+                <p class="text-xs font-medium text-gray-500 mb-1" data-lang-key="your_full_id">Your Full User ID (Public):</p>
+                <code id="profile-user-id" class="block text-sm font-mono text-gray-800 break-all select-all">Loading...</code>
+                <button onclick="copyToClipboard('profile-user-id')" class="mt-2 text-xs text-blue-500 hover:text-blue-700 font-semibold" data-lang-key="copy_id_button">
+                    Copy ID
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-container" class="game-area">
+        <div class="mb-4">
+            <div class="flex justify-between items-center mb-1">
+                <h1 id="main-title" class="text-3xl font-extrabold text-blue-700 flex items-center space-x-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-red-500 fill-current" viewBox="0 0 24 24">
+                        <path d="M12 2C12 2 12 5 15 8C18 11 22 13 22 13V15H17L12 24L7 15H2V13C2 13 6 11 9 8C12 5 12 2 12 2Z" fill="currentColor"/>
+                    </svg>
+                    <span data-lang-key="title">Fast Math Challenges</span>
+                </h1>
+                
+                <div class="flex space-x-2 items-center">
+                    <button onclick="openProfileMenu()" class="profile-icon bg-gray-100 p-2 w-10 h-10 rounded-full border border-gray-300 hover:bg-gray-200 flex items-center justify-center">
+                        <svg class="w-6 h-6 text-gray-800" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                        </svg>
+                    </button>
+                    <button id="lang-toggle" onclick="toggleLanguage()" class="bg-purple-500 hover:bg-purple-600 text-white text-xs font-semibold py-1 px-3 rounded-full transition duration-150">
+                        हिन्दी
+                    </button>
+                </div>
+            </div>
+            
+            <div class="flex justify-between items-center text-sm text-gray-600 font-semibold border-b pb-2 pt-1">
+                <p>
+                    <span data-lang-key="owner_label">Created By:</span>
+                    <span id="owner-name-display" class="font-bold text-blue-700">Loading...</span>
+                </p>
+                <p class="text-xs">
+                    <span data-lang-key="contact_label">Contact:</span>
+                    <span id="help-number" class="font-bold text-gray-800">Loading...</span>
+                </p>
+            </div>
+        </div>
+        
+        <div id="start-overlay" class="start-overlay">
+            <button onclick="startGame()" id="start-button"
+                class="w-4/5 bg-green-600 hover:bg-green-700 text-white font-bold text-xl py-4 rounded-xl shadow-xl transform hover:scale-[1.05] transition duration-300">
+                START PRACTICE
+            </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 mb-6">
+            <div class="bg-white p-4 rounded-xl shadow-inner border border-blue-100 text-center">
+                <p class="text-sm font-medium text-gray-600" data-lang-key="session_score_label">Current Score:</p>
+                <p id="current-score" class="text-4xl font-extrabold text-green-600 flex items-center justify-center">
+                    0
+                </p>
+            </div>
+             <div class="bg-white p-4 rounded-xl shadow-inner border border-yellow-300 text-center">
+                <p class="text-sm font-medium text-gray-600">
+                    <span data-lang-key="high_score_label">🏆 Global High Score:</span>
+                </p>
+                <p id="high-score-display" class="text-4xl font-extrabold text-yellow-500">
+                    0
+                </p>
+                <p class="text-xs text-gray-500 truncate" data-lang-key="high_score_achieved_by">Achieved by (Name/ID):</p>
+                <p id="high-score-user-id" class="text-xs font-bold text-gray-800 truncate">Loading...</p>
+            </div>
+        </div>
+
+
+        <div id="question-area" class="bg-blue-50 p-6 rounded-xl border-2 border-blue-200 mb-6 hidden">
+            <p id="question-counter" class="text-sm font-semibold text-blue-600 mb-2"></p>
+            <p id="question-text" class="text-5xl font-extrabold text-gray-800 my-4 text-center">
+                </p>
+            <input type="number" id="answer-input" data-lang-key="enter_answer" data-lang-attr="placeholder" placeholder="Enter your answer" 
+                   class="w-full p-3 border-2 border-gray-300 bg-gray-100 rounded-lg focus:outline-none focus:ring-4 focus:ring-blue-100 transition duration-150">
+        </div>
+
+        <button id="submit-button" onclick="submitAnswer()" data-lang-key="submit_button"
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-lg transform hover:scale-[1.01] transition duration-300 disabled:opacity-50 hidden">
+            Submit Answer
+        </button>
+        <p id="feedback" class="text-center mt-4 font-semibold"></p>
+    </div>
+    
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // Global Game State Variables
+        let isGameRunning = false;
+        let currentQuestionCount = 0; 
+        let currentCorrectAnswer = 0;
+        let score = 0; 
+
+        // Firebase Configuration (MANDATORY variables)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = (() => {
+            try {
+                return typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+            } catch (e) {
+                console.error("Failed to parse __firebase_config:", e);
+                return {};
+            }
+        })();
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        
+        // Global State 
+        window.app = null;
+        window.db = null;
+        window.auth = null;
+        window.userName = null;
+        window.ownerName = "Ankush Porwal"; 
+        window.contactNumber = "8396976047"; 
+        window.highScore = 0; 
+        window.userId = null; 
+        // Changed default language to English (en) as requested
+        window.currentLang = 'en'; 
+        window.isAuthReady = false; 
+
+        
+        const translations = {
+            'en': {
+                'title': 'Fast Math Challenges',
+                'owner_label': 'Created By:',
+                'contact_label': 'Contact:',
+                'start_button_display': 'START PRACTICE', // Not used for the button, kept for reference
+                'session_score_label': 'Current Score:',
+                'high_score_label': 'Global High Score:',
+                'high_score_achieved_by': 'Achieved by (Name/ID):',
+                'question_label': 'Question',
+                'enter_answer': 'Enter your answer',
+                'submit_button': 'Submit Answer',
+                'correct_msg': 'Correct! You earned 1 point.',
+                'correct_msg_new_high': 'New Global High Score! Awesome!',
+                'incorrect_msg': 'Incorrect. The correct answer was',
+                'input_required': 'Input Required',
+                'enter_number': 'Please enter a number as your answer.',
+                'profile_menu_title': 'User Profile & Info',
+                'your_profile_heading': '▶ Your Profile (Change Game Name)', 
+                'owner_profile_heading': '▶ Creator Info (View Only)', 
+                'your_full_id': 'Your Full User ID (Public):',
+                'copy_id_button': 'Copy ID',
+                'global_high_score_modal': '🏆 Global High Score (World Record):',
+                'achieved_by_name': 'Achieved by (Name):', 
+                'achieved_by_full_id': 'Achieved by (Full ID):',
+                'copied_success': 'ID Copied!',
+                'copy_failed': 'Action Failed. Please try again.',
+                'auth_not_ready': 'Error: Not connected to server. Wait a moment and try again.',
+                'user_name_label': 'Your Game Name (Your Profile):', 
+                'name_input_placeholder': 'Your game name', 
+                'owner_name_label': 'Creator Name:', 
+                'contact_number_label': 'Contact Number:', 
+                'save_profile_button': 'Save Profile', 
+                'profile_saved': 'Profile saved!', 
+                'auth_loading': 'Connecting...', // Simplified loading message
+                'connection_error': 'Server connection error. Data may be missing.',
+            },
+            'hi': {
+                'title': 'तेज़ गणित चुनौतियाँ',
+                'owner_label': 'निर्माता:',
+                'contact_label': 'संपर्क सूत्र:',
+                'start_button_display': 'अभ्यास शुरू करें', // Not used for the button
+                'session_score_label': 'वर्तमान स्कोर:',
+                'high_score_label': 'वैश्विक हाई स्कोर:',
+                'high_score_achieved_by': 'प्राप्तकर्ता (नाम/ID):',
+                'question_label': 'प्रश्न',
+                'enter_answer': 'अपना उत्तर लिखें',
+                'submit_button': 'उत्तर सबमिट करें',
+                'correct_msg': 'सही उत्तर! आपने 1 पॉइंट कमाया।',
+                'correct_msg_new_high': 'नया वैश्विक हाई स्कोर! शानदार!',
+                'incorrect_msg': 'गलत उत्तर। सही उत्तर है',
+                'input_required': 'उत्तर ज़रूरी',
+                'enter_number': 'कृपया संख्या में उत्तर लिखें।',
+                'profile_menu_title': 'उपयोगकर्ता प्रोफ़ाइल और जानकारी',
+                'your_profile_heading': '▶ आपकी प्रोफ़ाइल (गेम नाम बदलें)', 
+                'owner_profile_heading': '▶ निर्माता की जानकारी (केवल देखें)', 
+                'your_full_id': 'आपकी पूर्ण User ID (सार्वजनिक):',
+                'copy_id_button': 'ID कॉपी करें',
+                'global_high_score_modal': '🏆 वैश्विक हाई स्कोर (World Record):',
+                'achieved_by_name': 'प्राप्तकर्ता (नाम):', 
+                'achieved_by_full_id': 'प्राप्तकर्ता (पूर्ण ID):',
+                'copied_success': 'ID कॉपी हो गई!',
+                'copy_failed': 'कार्य विफल। कृपया पुन: प्रयास करें।',
+                'auth_not_ready': 'त्रुटि: सर्वर से कनेक्ट नहीं हुआ। एक क्षण प्रतीक्षा करें और फिर प्रयास करें।',
+                'user_name_label': 'आपका गेम नाम (आपका प्रोफ़ाइल):', 
+                'name_input_placeholder': 'आपका गेम नाम', 
+                'owner_name_label': 'निर्माता का नाम:', 
+                'contact_number_label': 'संपर्क सूत्र:',
+                'save_profile_button': 'प्रोफ़ाइल सहेजें', 
+                'profile_saved': 'प्रोफ़ाइल सहेजा गया!', 
+                'auth_loading': 'कनेक्ट हो रहा है...',
+                'connection_error': 'सर्वर कनेक्शन त्रुटि। डेटा अधूरा हो सकता है।',
+            }
+        };
+
+
+        // --- FIREBASE HELPER FUNCTIONS ---
+
+        const getOwnerDataRef = () => {
+             // Path for PUBLIC data accessible by anyone
+            return doc(window.db, `artifacts/${appId}/public/data/owner_config`, 'main_owner');
+        };
+
+        const getUserProfileRef = (userId) => {
+            // Path for PRIVATE user data
+            return doc(window.db, `artifacts/${appId}/users/${userId}/user_data`, 'profile');
+        };
+
+        // Function to control the state of the Save Profile button
+        function updateProfileButtonState(isReady) {
+            const t = translations[window.currentLang];
+            const button = document.getElementById('save-profile-button');
+            
+            if (isReady) {
+                button.disabled = false;
+                button.textContent = t['save_profile_button'];
+                button.classList.remove('opacity-50');
+                button.classList.add('hover:bg-blue-600');
+            } else {
+                button.disabled = true;
+                button.textContent = t['auth_loading']; 
+                button.classList.remove('hover:bg-blue-600');
+                button.classList.add('opacity-50');
+            }
+        }
+
+
+        window.loadOwnerData = () => {
+            if (!window.db) return;
+
+            const ownerRef = getOwnerDataRef();
+            const defaultOwnerName = "Ankush Porwal"; 
+            const defaultContactNumber = "8396976047";
+
+            onSnapshot(ownerRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    window.ownerName = data.ownerName || defaultOwnerName;
+                    window.contactNumber = data.contactNumber || defaultContactNumber;
+                } else {
+                    window.ownerName = defaultOwnerName;
+                    window.contactNumber = defaultContactNumber;
+                }
+                
+                // Always update the display elements
+                document.getElementById('owner-name-display').textContent = window.ownerName;
+                document.getElementById('help-number').textContent = window.contactNumber;
+                document.getElementById('modal-owner-name-display').textContent = window.ownerName;
+                document.getElementById('modal-help-number-display').textContent = window.contactNumber;
+
+            }, (error) => {
+                console.error("Error setting up owner data listener:", error);
+                // Fallback to defaults on error
+                document.getElementById('owner-name-display').textContent = "Connection Error";
+                document.getElementById('help-number').textContent = "N/A";
+                showMessage('Connection Error', 'connection_error', 3000);
+            });
+        };
+
+        window.loadUserProfile = () => {
+            if (!window.db || !window.userId) return;
+
+            const profileRef = getUserProfileRef(window.userId);
+
+            onSnapshot(profileRef, (docSnap) => {
+                const defaultName = `User_${window.userId.substring(0, 4)}`;
+                
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    window.userName = data.userName || defaultName;
+                    
+                    document.getElementById('name-input').value = window.userName;
+                } else {
+                    window.userName = defaultName;
+                    
+                    if (!document.getElementById('name-input').value) {
+                       document.getElementById('name-input').value = window.userName;
+                    }
+                }
+            }, (error) => {
+                console.error("Error setting up profile listener:", error);
+            });
+        };
+        
+        window.saveProfile = async () => {
+            const t = translations[window.currentLang];
+            
+            if (!window.isAuthReady || !window.userId) {
+                showMessage('auth_not_ready', 'auth_not_ready', 3000); 
+                return;
+            }
+
+            const inputName = document.getElementById('name-input').value.trim();
+
+            const defaultName = `User_${window.userId.substring(0, 4)}`;
+            const nameToSave = inputName || defaultName; 
+            
+            const profileRef = getUserProfileRef(window.userId);
+            
+            const button = document.getElementById('save-profile-button');
+            const originalText = button.textContent;
+            button.textContent = "Saving...";
+            button.disabled = true;
+
+            try {
+                await setDoc(profileRef, { 
+                    userName: nameToSave,
+                    lastUpdated: new Date().toISOString()
+                }, { merge: true });
+                
+                window.userName = nameToSave;
+                
+                window.showMessage('copied_success', 'profile_saved', 2000); // Reusing copied_success style for profile save
+            } catch (e) {
+                console.error("Error saving user profile (PRIVATE):", e);
+                window.showMessage('copy_failed', 'copy_failed', 3000); 
+            } finally {
+                button.textContent = originalText;
+                button.disabled = false;
+                updateProfileButtonState(true); 
+            }
+        };
+
+        window.initializeFirebaseAndAuth = async () => {
+            if (!Object.keys(firebaseConfig).length) {
+                console.error("FATAL ERROR: Firebase config is empty.");
+                return;
+            }
+
+            try {
+                window.app = initializeApp(firebaseConfig);
+                window.db = getFirestore(window.app);
+                window.auth = getAuth(window.app);
+
+                if (initialAuthToken) {
+                    await signInWithCustomToken(window.auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(window.auth);
+                }
+            } catch (error) {
+                console.error("Firebase Authentication or Initialization failed:", error);
+            }
+
+            onAuthStateChanged(window.auth, (user) => {
+                if (user) {
+                    window.userId = user.uid;
+                    document.getElementById('profile-user-id').textContent = window.userId;
+                    window.loadOwnerData(); // Start background loading
+                    window.loadUserProfile(); // Start background loading
+                    window.setupHighScoresListener(); // Start background loading
+                    window.isAuthReady = true; 
+                    updateProfileButtonState(true); 
+                } else {
+                    window.userId = null;
+                    window.isAuthReady = false;
+                    updateProfileButtonState(false);
+                }
+            });
+        };
+        
+        window.setupHighScoresListener = () => {
+            if (!window.db || !window.appId) return;
+
+            const highScoresDocRef = doc(window.db, `artifacts/${appId}/public/data/high_scores`, 'global_score');
+
+            onSnapshot(highScoresDocRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    window.highScore = data.score || 0;
+                    
+                    const highScorerName = data.userName || (data.userId ? data.userId.substring(0, 8) + '...' : 'N/A');
+                    const highScorerUserId = data.userId || 'N/A';
+
+                    document.getElementById('high-score-display').textContent = window.highScore;
+                    document.getElementById('high-score-user-id').textContent = highScorerName; 
+                    
+                    document.getElementById('modal-high-score').textContent = window.highScore;
+                    document.getElementById('modal-high-scorer-name').textContent = data.userName || 'N/A';
+                    document.getElementById('modal-high-score-user').textContent = highScorerUserId;
+                } else {
+                    window.highScore = 0;
+                    document.getElementById('high-score-display').textContent = '0';
+                    document.getElementById('high-score-user-id').textContent = 'N/A';
+                    document.getElementById('modal-high-score').textContent = '0';
+                    document.getElementById('modal-high-scorer-name').textContent = 'N/A';
+                    document.getElementById('modal-high-score-user').textContent = 'N/A';
+                }
+            }, (error) => {
+                console.error("Error setting up high score listener:", error);
+            });
+        };
+        
+        window.updateHighScoreInDB = async (newScore) => {
+            if (!window.db || !window.userId) { 
+                console.warn("Cannot update high score: Firebase or User ID is not ready.");
+                return;
+            }
+
+            const name = window.userName || `User_${window.userId.substring(0, 4)}`;
+
+            const highScoresDocRef = doc(window.db, `artifacts/${appId}/public/data/high_scores`, 'global_score');
+            
+            try {
+                await setDoc(highScoresDocRef, { 
+                    score: newScore, 
+                    userId: window.userId,
+                    userName: name, 
+                    timestamp: new Date().toISOString()
+                }, { merge: true });
+            } catch (e) {
+                console.error("Error updating high score:", e);
+            }
+        };
+
+
+        // --- GAME LOGIC FUNCTIONS (Attached to window) ---
+
+        function getRandomInt(min, max) {
+            min = Math.ceil(min);
+            max = Math.floor(max);
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function generateRandomQuestion() {
+            const operators = ['+', '-'];
+            const operator = operators[getRandomInt(0, 1)]; 
+            let num1, num2, answer;
+            
+            num1 = getRandomInt(1, 10);
+            num2 = getRandomInt(1, 10);
+
+            if (operator === '-' && num2 > num1) {
+                [num1, num2] = [num2, num1]; // Swap numbers
+            }
+
+            switch (operator) {
+                case '+':
+                    answer = num1 + num2;
+                    break;
+                case '-':
+                    answer = num1 - num2; 
+                    break;
+            }
+            
+            const questionText = `${num1} ${operator} ${num2} = ?`;
+
+            return { 
+                questionText: questionText, 
+                answer: answer 
+            };
+        }
+        
+        let messageTimeout;
+        window.showMessage = (titleKey, messageKey, duration = 3000) => {
+            const t = translations[window.currentLang];
+            const messageBox = document.createElement('div');
+            messageBox.id = 'temp-message-box';
+            messageBox.className = 'message-box';
+
+            const messageContent = document.createElement('div');
+            messageContent.className = 'message-content';
+            
+            // Reusing specific styles for success/error messages
+            const isAlert = (titleKey === 'copied_success' || messageKey === 'profile_saved'); 
+
+            messageContent.innerHTML = `
+                ${!isAlert ? `<h3 class="text-xl font-bold text-blue-700 mb-2">${t[titleKey] || titleKey}</h3>` : ''}
+                <p class="text-gray-700 ${isAlert ? 'font-bold text-white' : ''}">${t[messageKey] || messageKey}</p>
+                ${!isAlert ? `<button class="mt-4 bg-blue-500 text-white py-1 px-3 rounded-md text-sm" onclick="document.getElementById('temp-message-box').remove()">OK</button>` : ''}
+            `;
+            
+            if(isAlert) {
+                messageBox.classList.add('bg-opacity-0');
+                messageContent.style.padding = '12px 20px';
+                messageContent.style.backgroundColor = (titleKey === 'copied_success' || messageKey === 'profile_saved') ? '#4CAF50' : '#F44336';
+                messageContent.children[0].style.textAlign = 'center';
+            }
+
+            const existingBox = document.getElementById('temp-message-box');
+            if (existingBox) existingBox.remove();
+            
+            messageBox.appendChild(messageContent);
+            document.body.appendChild(messageBox);
+
+            if (messageTimeout) clearTimeout(messageTimeout);
+            messageTimeout = setTimeout(() => {
+                if (document.getElementById('temp-message-box')) {
+                     document.getElementById('temp-message-box').remove();
+                }
+            }, duration);
+        }
+
+        window.openProfileMenu = () => {
+            const modal = document.getElementById('profile-modal');
+            modal.classList.remove('hidden');
+            document.getElementById('modal-content').classList.remove('scale-95');
+            document.getElementById('modal-content').classList.add('scale-100');
+            
+            updateProfileButtonState(window.isAuthReady);
+        }
+
+        window.closeProfileMenu = () => {
+            const modal = document.getElementById('profile-modal');
+            document.getElementById('modal-content').classList.remove('scale-100');
+            document.getElementById('modal-content').classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        window.copyToClipboard = (elementId) => {
+            const t = translations[window.currentLang];
+            const element = document.getElementById(elementId);
+            const textToCopy = element.textContent;
+
+            try {
+                const textarea = document.createElement('textarea');
+                textarea.value = textToCopy;
+                textarea.style.position = 'fixed'; 
+                textarea.style.left = '-9999px'; 
+                document.body.appendChild(textarea);
+                textarea.focus();
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                showMessage('copied_success', 'copied_success', 2000); 
+
+            } catch (err) {
+                console.error('Copy failed using execCommand:', err);
+                showMessage('copy_failed', 'copy_failed', 3000); 
+            }
+        }
+        
+        window.startGame = () => {
+            document.getElementById('start-overlay').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('start-overlay').classList.add('hidden');
+            }, 300);
+            
+             document.getElementById('question-area').classList.remove('hidden');
+             document.getElementById('submit-button').classList.remove('hidden');
+
+            document.getElementById('answer-input').disabled = false;
+            document.getElementById('submit-button').disabled = false;
+            document.getElementById('answer-input').focus();
+            
+            currentQuestionCount = 0; 
+            score = 0;
+            document.getElementById('current-score').textContent = score; 
+            document.getElementById('feedback').innerText = '';
+
+            loadQuestion();
+            isGameRunning = true;
+        }
+
+        function loadQuestion() {
+            const t = translations[window.currentLang];
+            
+            const qData = generateRandomQuestion();
+            currentCorrectAnswer = qData.answer;
+
+            currentQuestionCount++;
+
+            document.getElementById('question-counter').innerText = `${t['question_label']} ${currentQuestionCount}`;
+            document.getElementById('question-text').innerHTML = qData.questionText;
+            document.getElementById('answer-input').value = ''; 
+            document.getElementById('feedback').innerText = '';
+            document.getElementById('answer-input').focus(); 
+        }
+        
+        window.submitAnswer = () => {
+            if (!isGameRunning) {
+                console.warn("Game is not running. Cannot submit.");
+                return;
+            }
+
+            const t = translations[window.currentLang];
+            const inputElement = document.getElementById('answer-input');
+            const userAnswer = parseInt(inputElement.value.trim()); 
+            const feedback = document.getElementById('feedback');
+            
+            if (isNaN(userAnswer)) {
+                showMessage('input_required', 'enter_number', 2000);
+                return;
+            }
+
+            if (userAnswer === currentCorrectAnswer) {
+                score++;
+                document.getElementById('current-score').textContent = score; 
+                
+                if (score > window.highScore) {
+                    window.highScore = score;
+                    if (window.userId) {
+                        window.updateHighScoreInDB(score); // Update DB in background
+                    }
+                    feedback.innerHTML = `<span class="text-yellow-600 font-bold">${t['correct_msg_new_high']}</span>`;
+                } else {
+                    feedback.innerHTML = `<span class="text-green-600 font-bold">${t['correct_msg']}</span>`;
+                }
+
+            } else {
+                feedback.innerHTML = `<span class="text-red-600 font-bold">${t['incorrect_msg']} ${currentCorrectAnswer}.</span>`;
+            }
+            
+            document.getElementById('submit-button').disabled = true;
+            inputElement.disabled = true;
+            
+            inputElement.value = '';
+
+            setTimeout(() => {
+                document.getElementById('submit-button').disabled = false;
+                inputElement.disabled = false;
+                loadQuestion();
+            }, 1000);
+        }
+
+        window.toggleLanguage = () => {
+            window.currentLang = window.currentLang === 'en' ? 'hi' : 'en';
+            setLanguage(window.currentLang);
+            loadInitialQuestion(); 
+        }
+
+        function setLanguage(lang) {
+            const t = translations[lang];
+            document.querySelectorAll('[data-lang-key]').forEach(element => {
+                const key = element.getAttribute('data-lang-key');
+                const attr = element.getAttribute('data-lang-attr');
+                
+                if (attr === 'placeholder') {
+                    element.placeholder = t[key] || element.placeholder || key; 
+                } else if (t[key]) {
+                    element.textContent = t[key];
+                }
+            });
+
+            document.getElementById('lang-toggle').textContent = lang === 'en' ? 'हिन्दी' : 'English';
+            
+            // Re-set display elements for owner info (updated by background listener)
+            document.getElementById('owner-name-display').textContent = window.ownerName || 'Loading...';
+            document.getElementById('help-number').textContent = window.contactNumber || 'Loading...';
+            document.getElementById('modal-owner-name-display').textContent = window.ownerName || 'Loading...';
+            document.getElementById('modal-help-number-display').textContent = window.contactNumber || 'Loading...';
+            
+            updateProfileButtonState(window.isAuthReady);
+        }
+
+        function loadInitialQuestion() {
+            const t = translations[window.currentLang];
+            const qData = generateRandomQuestion();
+
+            document.getElementById('question-counter').innerText = `${t['question_label']} 1 (Start...)`;
+            document.getElementById('question-text').innerHTML = qData.questionText;
+        }
+
+        // --- Initialization on Load ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const answerInput = document.getElementById('answer-input');
+            const submitButton = document.getElementById('submit-button');
+            const preloader = document.getElementById('preloader'); // Get the preloader element
+            
+            if (answerInput) {
+                answerInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter' && isGameRunning && !submitButton.disabled) {
+                        e.preventDefault(); 
+                        window.submitAnswer();
+                    }
+                });
+            }
+
+            // Start Firebase Auth and Listeners in the background immediately
+            window.initializeFirebaseAndAuth();
+            
+            // Initial UI setup (sets English as default)
+            setLanguage(window.currentLang); 
+            loadInitialQuestion(); 
+            
+            // Initial state set for the profile button (disabled until auth ready)
+            updateProfileButtonState(false);
+            
+            // ✅ Loading Screen FIX: Hide immediately instead of 2 seconds
+            preloader.classList.add('hidden');
+        });
+    </script>
+</body>
+</html>
